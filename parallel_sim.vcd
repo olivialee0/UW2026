@@ -1,0 +1,90 @@
+$date
+	Mon Jul 20 16:25:19 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module tb_parallel_channels $end
+$var wire 8 ! ch2_data [7:0] $end
+$var wire 8 " ch1_data [7:0] $end
+$var reg 1 # clk $end
+$var reg 8 $ data_in_A [7:0] $end
+$var reg 8 % data_in_B [7:0] $end
+$var reg 1 & rst_n $end
+$scope module dut $end
+$var wire 1 # clk $end
+$var wire 8 ' data_in_A [7:0] $end
+$var wire 8 ( data_in_B [7:0] $end
+$var wire 1 & rst_n $end
+$var reg 8 ) ch1_data [7:0] $end
+$var reg 8 * ch2_data [7:0] $end
+$upscope $end
+$scope task drive_channel_1 $end
+$upscope $end
+$scope task drive_channel_2 $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$comment Show the parameter values. $end
+$dumpall
+$end
+#0
+$dumpvars
+b0 *
+b0 )
+b0 (
+b0 '
+0&
+b0 %
+b0 $
+0#
+b0 "
+b0 !
+$end
+#5000
+1#
+#10000
+0#
+#12000
+1&
+#15000
+b10110001 %
+b10110001 (
+b10100001 $
+b10100001 '
+1#
+#20000
+0#
+#25000
+b10110001 !
+b10110001 *
+b10100001 "
+b10100001 )
+b10110010 %
+b10110010 (
+b10100010 $
+b10100010 '
+1#
+#30000
+0#
+#35000
+b10110010 !
+b10110010 *
+b10100010 "
+b10100010 )
+1#
+#40000
+0#
+#45000
+1#
+#50000
+0#
+#55000
+1#
+#60000
+0#
+#65000
+1#
