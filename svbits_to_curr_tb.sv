@@ -8,8 +8,8 @@ module bits_to_curr_tb ();
     logic clk = 0;
     logic rst;
     logic valid_in;
-    logic [1:0] data_in; // input PAM4 bits, 0,1 depending on the two, i set up 0,1,2,or-> [00], [01], etc
-    logic [63:0] data_out;// smooth PAM4
+    logic [3:0] data_in; // input PAM4 bits, 0,1 depending on the two, i set up 0,1,2,or-> [00], [01], etc
+    logic [999:0][63:0] data_out;// smooth PAM4
     logic out_valid;
     int fd;
     int j;
@@ -52,221 +52,27 @@ module bits_to_curr_tb ();
         rst = 1;
         data_in = 0;
         @(posedge clk) // t = 5
-        data_in <= 2'b01;
+        data_in <= 4'b0101;
 
         rst=0;
         @(negedge clk) // t = 10
 
         // next clk
         @(posedge clk) // t = 15
-        data_in <= 2'b11;
+        data_in <= 4'b0111;
         @(negedge clk) // t = 20
 
         @(posedge clk)
-        data_in <= 2'b10;
+        data_in <= 4'b1110;
         @(negedge clk)
 
         @(posedge clk)
-        data_in <= 2'b11;
+        data_in <= 4'b1011;
         @(negedge clk)
 
         @(posedge clk)
-        data_in <= 2'b00;
+        data_in <= 4'b1100;
         @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b10;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b01;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        // ~10
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        // ~20
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        //~30
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        // ~ 40
-
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b10;
-        @(negedge clk)
-        @(posedge clk)
-        data_in <= 2'b11;
-        @(negedge clk)
-        // ~50
-
 
 
         #150000;

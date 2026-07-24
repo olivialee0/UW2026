@@ -18,7 +18,7 @@ k = V_qw
 
 
 #--- time array configuration ---
-T = 900e-9
+T = 1000e-9
 tspan = [0,5*T] #0 ~ 0.005 where each symbol lasts 0.001
 
 f = 1/T
@@ -118,8 +118,6 @@ txt_file(y_out, "y_out_must match y_in.txt")
 # error propagation
 #error = y_in - y_out
 u_out_y_in_diff = u - y_in
-#plt.plot(t,u_out_y_in_diff)
-#plt.show()
 
 fig2, (ax6, ax7, ax8, ax9) = plt.subplots(4,1)
 ax6.plot(t,y_in, color = 'red', label = 'y_in (PAM4 after transformation)')
@@ -143,7 +141,7 @@ current txt file generation
 
 midpoints = 500, 1500, 2500, 3500
 if first one is 1e25 then 00 if last one is 4e25 11 -> current for 0011
-
+'''
 midpoints = np.array([500,1500,2500,3500,4500])
 u_copy = u
 
@@ -190,7 +188,7 @@ while j < 4:
     j = j+1  
             
 
-'''        
+     
 
 
 

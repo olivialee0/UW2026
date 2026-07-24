@@ -1,5 +1,5 @@
 //svbits_to_curr.sv
-
+`timescale 1ns/1ns
 // each posedge clk there's a set of bit coming in 2'b00 or 01, etc. next bit is 2'b00, comb is 4'b0011, etc
 // current takes 900ns to generate one comb. each bit enters every 1ns. I chose to save those bit sets as comb in comb_memory
 module bits_to_curr #(
@@ -9,8 +9,8 @@ module bits_to_curr #(
     input logic clk,
     input wire rst,
     input wire valid_in,
-    input logic [1:0] data_in, // input PAM4 bits, 0,1 depending on the two, i set up 0,1,2,or-> [00], [01], etc
-    output logic [DATA_WIDTH-1:0] data_out, // smooth PAM4
+    input logic [3:0] data_in, // input PAM4 bits, 0,1 depending on the two, i set up 0,1,2,or-> [00], [01], etc
+    output logic [SIZE-1:0] [DATA_WIDTH-1:0] data_out, // smooth PAM4
     output wire out_valid
 );
 
@@ -24,16 +24,7 @@ module bits_to_curr #(
     logic [10:0] n_datain;
     logic ready;
     logic [3:0] comb_memory [16383:0]; //900 data new bits 
-
-
-    bits bits(
-        .clk(clk),
-        .rst(rst),
-        .data_in(data_in),
-        .ready(ready),
-        .data_out(data_out)
-    );
-    
+   
     
     logic [DATA_WIDTH-1:0] mem0000 [0:SIZE-1];
     logic [DATA_WIDTH-1:0] mem0001 [0:SIZE-1];
@@ -90,48 +81,38 @@ module bits_to_curr #(
             else begin
                 addr <= addr+1;
             end
-        
-        if (counter==16383) begin
-            if (n_datain != i) begin
-                counter <= counter + 0;
-                ready <= 1; // stop generating bits. put a physical time pause
-            end
-            else if (n_datain == i) begin
-                counter <= 0;
-                ready <= 0;
-            end
+    
 
-        end
-        else begin
-            prev <= data_in;
-            comb_memory[counter] <= {prev, data_in};
+
+      
+       
             counter <= counter + 1;
         end
-        end
+        
     end
 
 
     // there are 1000 values in each mem file and addr must go through all 0-999 in mems in one clk bit
     // Load hex file
     always_comb begin
-        case (comb_memory[i])    
-            4'b0000: data_out = mem0000[addr]; 
-            4'b0001: data_out = mem0001[addr];
-            4'b0010: data_out = mem0010[addr];
-            4'b0011: data_out = mem0011[addr];
-            4'b0100: data_out = mem0100[addr];
-            4'b0101: data_out = mem0101[addr];
-            4'b0110: data_out = mem0110[addr];
-            4'b0111: data_out = mem0111[addr];
-            4'b1000: data_out = mem1000[addr];
-            4'b1001: data_out = mem1001[addr];
-            4'b1010: data_out = mem1010[addr];
-            4'b1011: data_out = mem1011[addr];
-            4'b1100: data_out = mem1100[addr];
-            4'b1101: data_out = mem1101[addr];
-            4'b1110: data_out = mem1110[addr];
-            4'b1111: data_out = mem1110[addr];
-            default: data_out = '0;  
+        case (data_in)    
+            4'b0000: data_out = {>>{mem0000}}; 
+            4'b0001: data_out = {>>{mem0001}};
+            4'b0010: data_out = {>>{mem0010}};
+            4'b0011: data_out = {>>{mem0011}};
+            4'b0100: data_out = {>>{mem0100}};
+            4'b0101: data_out = {>>{mem0101}};
+            4'b0110: data_out = {>>{mem0110}};
+            4'b0111: data_out = {>>{mem0111}};
+            4'b1000: data_out = {>>{mem1000}};
+            4'b1001: data_out = {>>{mem1001}};
+            4'b1010: data_out = {>>{mem1010}};
+            4'b1011: data_out = {>>{mem1011}};
+            4'b1100: data_out = {>>{mem1100}};
+            4'b1101: data_out = {>>{mem1101}};
+            4'b1110: data_out = {>>{mem1110}};
+            4'b1111: data_out = {>>{mem1110}};
+            default: data_out = '0;   
         endcase
     end
     

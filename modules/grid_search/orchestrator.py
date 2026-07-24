@@ -1,0 +1,236 @@
+'''
+ChannelModelGridSearch: runs a config-driven grid over channel-model
+architectures and writes a self-describing, resumable run folder.
+
+Layout produced under data/experiments/<name>_<timestamp>/:
+
+    experiment_config.yaml   manifest: grid + dataset path + git hash + seed
+    runs.jsonl               one line per finished run (the "run table")
+    runs/<run_id>/
+        config.yaml          this run's resolved params
+        model.pt              checkpoint (adapter.save)
+        metrics.json          eval metrics (per_burst_rrmse_pct + val_per_burst_rrmse_pct) + num_params + train_seconds
+        history.csv          per-epoch train/val loss (omitted for closed-form models)
+        plots/loss.png       train vs validation loss curve (trainable models only)
+    summary/leaderboard.csv  aggregated view of runs.jsonl
+
+run_id is a deterministic hash of the point, so a finished run (metrics.json
+present) is skipped on re-run -> crash-resumable for free. See base.py for the
+shared run-folder bookkeeping reused by EncoderDecoderGridSearch.
+
+VAL_FRACTION (grid-wide) holds out a random slice of frames for validation;
+channel models are then selected on val_per_burst_rrmse_pct (see select_channel_models).
+SELECTED_RUN_IDS can pin exactly which runs advance to the encoder/decoder stage.
+'''
+import json
+import math
+from pathlib import Path
+
+import torch
+import yaml
+
+from modules.grid_search.adapters import MODEL_REGISTRY
+from modules.grid_search.base import GridSearchBase
+from modules.grid_search.grid import expand_grid, resolve_runtime
+from modules.utils import calculate_per_burst_rrmse_pct_loss, load_ofdm_dataset
+
+
+class ChannelModelGridSearch(GridSearchBase):
+    # keys consumed by the orchestrator itself, not forwarded to adapters as shared
+    _ORCHESTRATOR_KEYS = ("models", "VAL_FRACTION", "SELECTED_RUN_IDS",
+                          "SELECTION_MODE", "PROB_SELECTION_KEY")
+
+    def __init__(self,
+                 grid_config: dict,
+                 dataset_path,
+                 experiments_dir=None,
+                 device="cpu",
+                 seed=0,
+                 experiment_name="channel_models",
+                 val_fraction=None,
+                 run_prefix=None,
+                 ):
+
+        self.dataset_path = Path(dataset_path)
+        self.val_fraction = float(grid_config.get("VAL_FRACTION", val_fraction or 0.0))
+
+        points = expand_grid(grid_config["models"])
+        # every CHANNEL_GRID_SEARCH key except orchestrator settings is a grid-wide
+        # setting (e.g. RECEPTIVE_FIELD) handed to every adapter via from_config(shared=...)
+        shared_params = {k: v for k, v in grid_config.items() if k not in self._ORCHESTRATOR_KEYS}
+        super().__init__(points, grid_config, shared_params, experiments_dir, device, seed,
+                          experiment_name, run_prefix=run_prefix, extra_manifest={
+                              "dataset_path": str(self.dataset_path),
+                              "val_fraction": self.val_fraction,
+                          })
+
+    @classmethod
+    def from_experiment_config(cls,
+                               config_path,
+                               device=None,
+                               seed=None,
+                               experiment_name="channel_models",
+                               experiments_dir=None,
+                               dataset_path=None,
+                               run_prefix=None,
+                               ):
+        '''Build the grid search from the unified end-to-end config.
+
+        dataset_path overrides DATA_COLLECTION.DATASET_PATH from the config file;
+        use this when the dataset was just created and the YAML still shows null.
+        '''
+        with open(Path(config_path), encoding="utf-8") as f:
+            full = yaml.safe_load(f)
+
+        grid_config = full["CHANNEL_GRID_SEARCH"]
+        if dataset_path is None:
+            dataset_path = full["DATA_COLLECTION"]["DATASET_PATH"]
+        device, seed = resolve_runtime(full, device, seed)
+
+        return cls(grid_config, dataset_path=dataset_path, device=device, seed=seed,
+                   experiment_name=experiment_name, experiments_dir=experiments_dir,
+                   run_prefix=run_prefix)
+
+    # ------------------------------------------------------------- data/eval
+    def _prepare(self, data=None):
+        '''data: optional (X, Y) tuple; if None, loaded from self.dataset_path.
+        Returns (X_train, Y_train, X_val, Y_val); the val tensors are None when
+        VAL_FRACTION is 0.'''
+        if data is not None:
+            sent, received = data
+        else:
+            sent, received, config = load_ofdm_dataset(str(self.dataset_path), self.device)
+            # channel model trains on the OFDM symbol only (CP + payload); drop the preamble
+            preamble_length = sent.shape[1] - config.baseband_fft_length - config.cyclic_prefix_length
+            sent, received = sent[:, preamble_length:], received[:, preamble_length:]
+        return self._split_train_val(sent, received)
+
+    def _split_train_val(self, X, Y):
+        n = X.shape[0]
+        n_val = int(round(n * self.val_fraction))
+        if n_val == 0:
+            return X, Y, None, None
+        # deterministic shuffle so the same seed reproduces the same split
+        perm = torch.randperm(n, generator=torch.Generator().manual_seed(self.seed))
+        val_idx, train_idx = perm[:n_val], perm[n_val:]
+        return X[train_idx], Y[train_idx], X[val_idx], Y[val_idx]
+
+    def _evaluate(self, adapter, X, Y) -> dict:
+        y_pred = adapter.predict(X)
+        if isinstance(y_pred, tuple):  # TCN learn_noise: (noisy, mean, std, nu)
+            y_pred = y_pred[1]
+        Y = Y.to(y_pred.device)
+        # keep rRMSE consistent with training: when warm-up is excluded from the loss,
+        # exclude it from the metric too
+        if getattr(adapter, "exclude_warmup", False):
+            s = adapter._warmup_slice(y_pred.shape[-1])
+            y_pred, Y = y_pred[..., s:], Y[..., s:]
+        return {"per_burst_rrmse_pct": calculate_per_burst_rrmse_pct_loss(Y, y_pred)}
+
+    # ----------------------------------------------------------------- run
+    def _run_point(self, point, run_dir, context) -> dict:
+        X, Y, X_val, Y_val = context
+        adapter = MODEL_REGISTRY[point["model"]].from_config(
+            point["params"], self.device, shared=self.shared_params)
+
+        history = adapter.fit(X, Y, X_val, Y_val)
+        metrics = self._evaluate(adapter, X, Y)
+        if X_val is not None:
+            # selection metric: held-out validation per-burst rRMSE (see select_channel_models)
+            metrics["val_per_burst_rrmse_pct"] = self._evaluate(adapter, X_val, Y_val)["per_burst_rrmse_pct"]
+            # probabilistic (learn_noise) models also report validation NLL
+            val_nll = adapter.val_nll(X_val, Y_val)
+            if val_nll is not None:
+                metrics["val_nll"] = val_nll
+        metrics["num_params"] = int(adapter.num_params())
+
+        # receptive field (TCN uses model attribute; GMP uses max memory + 1)
+        model_type = point["model"]
+        if model_type == "gmp":
+            mem_lin = point["params"].get("memory_linear", 0)
+            mem_nonlin = point["params"].get("memory_nonlinear", 0)
+            metrics["receptive_field"] = max(mem_lin, mem_nonlin) + 1
+        elif hasattr(adapter, "model") and hasattr(adapter.model, "receptive_field"):
+            metrics["receptive_field"] = int(adapter.model.receptive_field)
+
+        # distribution (for GMP always "none"; for TCN track the learned noise type)
+        dist = point["params"].get("distribution", "none")
+        metrics["distribution"] = dist
+
+        adapter.save(run_dir / "model.pt")
+        self._write_history(run_dir, history)
+        return metrics
+
+
+def select_channel_models(exp_dir, mode="best", metric="val_per_burst_rrmse_pct",
+                          prob_metric="val_per_burst_rrmse_pct", run_ids=None):
+    '''Pick channel models out of a finished ChannelModelGridSearch run for the
+    encoder/decoder stage.
+
+    run_ids: optional explicit list of run_ids to forward (config-level override);
+        when given, exactly those runs are returned and `mode` is ignored.
+    prob_metric: the ranking key for probabilistic (learn_noise) runs, e.g.
+        "val_per_burst_rrmse_pct" (mean-prediction accuracy) or "val_nll"
+        (likelihood); falls back through the legacy rRMSE keys if absent.
+        Nonprob runs always rank on `metric`.
+    mode="best": the best run per channel form (model family split into
+        prob/nonprob, e.g. "prob TCN" vs "nonprob TCN"), all ranked by held-out
+        validation per-burst rRMSE (mean-prediction accuracy, which is what the
+        E/D stage consumes), falling back through the legacy globally-normalized
+        keys and then train rRMSE for experiments predating either the metric
+        switch or a validation split.
+    mode="best_per_size": like "best" but per (form, octave size bucket)
+        round(log2(num_params)), so one winner per factor-of-2 parameter tier
+        advances per form (the size-sweep selection; nuisance dims like
+        distribution/beta within a tier collapse to their best).
+    mode="all": every finished run.'''
+    exp_dir = Path(exp_dir)
+    rows = [json.loads(line) for line in (exp_dir / "runs.jsonl").read_text().splitlines() if line.strip()]
+
+    def score(row):
+        for key in (metric, "val_rrmse_pct", "per_burst_rrmse_pct", "rrmse_pct"):
+            if row.get(key) is not None:
+                return row[key]
+        return float("inf")
+
+    def prob_score(row):
+        for key in (prob_metric, "val_per_burst_rrmse_pct", "val_rrmse_pct", "per_burst_rrmse_pct", "rrmse_pct"):
+            if row.get(key) is not None:
+                return row[key]
+        return float("inf")
+
+    if run_ids:
+        by_id = {row["run_id"]: row for row in rows}
+        missing = [rid for rid in run_ids if rid not in by_id]
+        if missing:
+            raise ValueError(f"run_ids not found in {exp_dir}: {missing}")
+        rows = [by_id[rid] for rid in run_ids]
+    elif mode in ("best", "best_per_size"):
+        best = {}
+        for row in rows:
+            is_prob = row.get("distribution", "none") not in (None, "none")
+            key = (row["model"], "prob" if is_prob else "nonprob")
+            if mode == "best_per_size":
+                key = (*key, int(round(math.log2(row["num_params"]))))
+            rank = prob_score if is_prob else score
+            cur = best.get(key)
+            if cur is None or rank(row) < rank(cur):
+                best[key] = row
+        rows = list(best.values())
+    elif mode != "all":
+        raise ValueError(f"unknown mode {mode!r}, expected 'all', 'best' or 'best_per_size'")
+
+    selected = []
+    for row in rows:
+        run_dir = exp_dir / "runs" / row["run_id"]
+        with open(run_dir / "config.yaml") as f:
+            params = yaml.safe_load(f)["params"]
+        selected.append({
+            "run_id": row["run_id"],
+            "model": row["model"],
+            "params": params,
+            "checkpoint": run_dir / "model.pt",
+            "receptive_field": row.get("receptive_field"),
+            "distribution": row.get("distribution", "none"),
+        })
+    return selected

@@ -25,8 +25,6 @@ def generate_PAM4(t,samples_per_symbol):
     N_symbols = int(np.ceil(N/samples_per_symbol)) # 5
     bits = np.random.randint(0,2,2*N_symbols) # creates 2*N many bits
 
-    bits = np.random.randint(0,2,2*N_symbols)
-
     # make into group of two
     sets = bits.reshape(-1,2) #[[int(bits[i]),int(bits[i+1])] for i in range(0,N,2)]
 
@@ -202,94 +200,3 @@ def call(t, samples_per_symbol): # t gets h
     return y_new , y_rect #, x_points
 
 
-"""
-
-y_new, y_rect, x_points = call(t, samples_per_symbol)
-y_der = np.gradient(y_new)
-fig, (ax1, ax2,ax3) = plt.subplots(1,3)
-ax1.plot(x_points,y_rect)
-ax1.plot(x_points,y_new, color='yellow')
-ax2.plot(x_points,y_new)
-ax3.plot(x_points,y_der)
-plt.show()
-"""
-
-
-'''
-t = np.arange(0,100)
-def smth(t):
-    N = len(t) #
-    N_symbols = int(np.ceil(N/20))
-    bits = np.random.randint(0,2,2*N_symbols) # creates 2*N many bits
-
-    #bits = np.random.randint(0,2,2*N_symbols)
-
-    # make into group of two
-    sets = bits.reshape(-1,2) #[[int(bits[i]),int(bits[i+1])] for i in range(0,N,2)]
-
-    # assign y values
-    y = np.zeros(N_symbols)#N_symbols)
-    for i in range(len(y)):
-        if np.array_equal(sets[i], [0,0]):
-            y[i] = 0
-        elif np.array_equal(sets[i],[0,1]):
-            y[i] = 1
-        elif np.array_equal(sets[i],[1,0]):
-            y[i] = 2
-        else:
-            y[i] = 3
-
-    # repeat to make rectangular pulse
-    y_rect = np.repeat(y,20)
-    y_rect = y_rect[:len(t)]
-    return y_rect
-
-y_rect = smth(t)
-stop = len(y_rect)
-y_new = y_rect.copy()
-
-def func(x0,x1,y0,y1,x_array,y_rect):
-    x0_new = x0 
-    x1_new = x1 
-    dt = x1_new - x0_new
-    b = 1
-    y_new[x0_new] = s(x0_new, x1_new,y0,y1,dt,b)
-    x0_new = x0_new + 1
-    
-    return x0_new
-
-
-def s(x0_new, x1_new, y0,y1,dt,b):
-    m = (x0_new+x1_new)/2
-    h = (x1_new-x0_new)/2
-    for x in range(int(x0_new), int(x1_new)+1, 1):
-        f = ( (math.atan(b*(x-m))) / (2*math.atan(b*h))) + 0.5
-        y = y0 + (y1-y0)*f
-    return y
-
-# main call
-i = 0
-n =10
-points = list(zip(t, y_rect))
-for idx, arr in enumerate(points):
-    if y_rect[idx] != y_rect[idx+1]:
-        x0 = t[idx-n]
-        x1 = t[idx+n]
-        y0 = y_rect[x0]
-        y1= y_rect[x1]
-        i = func(x0,x1,y0,y1,t,y_rect)+1
-    else:
-        y_new[idx] = y_rect[idx]
-
-    
-    if i >= stop-1:
-        break
-
-    y_new[idx] = y_rect[idx]
-
-    i = i+1
-
-#plt.plot(x_points, y_rect)
-#plt.show()
-
-'''
