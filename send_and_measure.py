@@ -112,8 +112,8 @@ if __name__ == '__main__':
 
             osc.set_horizontal_scale(seconds_per_div=0.1*(1/f))
             N = 16384  # max arbitrary waveform length for Agilent 33250A
-            t = np.linspace(0, 1, N, endpoint=False)
-            waveform_data = 1 - 2 * np.abs(2 * t - 1)
+            t = np.linspace(0, 6e-6, 1e-9, endpoint=False)
+            waveform_data = np.loadtxt("current_sample.txt")
 
             
             main_pipe = Chain(chain=[
