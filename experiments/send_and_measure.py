@@ -87,7 +87,7 @@ if __name__ == '__main__':
     '''Without the main guard, every child process will rerun the code'''
     with ExperimentalContext(CONFIG_FILE="send_and_measure.yml") as Exp:
 
-        FREQS = [1e4, 2e4, 5e4] # Hz
+        FREQS = [2e5] # Hz
 
         fn_gen = Exp.Agilent_33250A
         osc = Exp.Tektronix_TDS2000
@@ -111,10 +111,9 @@ if __name__ == '__main__':
 
             Exp.log(f"Starting Sine sending at {f}!")
 
-            osc.set_horizontal_scale(seconds_per_div=0.1*(1/f))
+            osc.set_horizontal_scale(seconds_per_div=(1/f))
             N = 16384  # max arbitrary waveform length for Agilent 33250A
-            t = np.arange(0, 6e-6, 1e-9, endpoint=False)
-
+            t = np.arange(0, 5e-6, 1e-9)
             waveform_data =np.loadtxt("current_sample.txt")
 
             
