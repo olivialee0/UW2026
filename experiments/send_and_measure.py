@@ -96,13 +96,13 @@ if __name__ == '__main__':
         osc.set_trigger(ch=1, voltage_level=1)
 
     
-        osc.set_probe_gain(ch=3, gain=1)
+        osc.set_probe_gain(ch=2, gain=1)
         osc.set_probe_gain(ch=1, gain=1)
 
         VERTICAL_DIVS = osc.vertical_divisions
         SINE_VPKPK = 2
 
-        osc.configure_channel(ch=3,
+        osc.configure_channel(ch=2,
                             scale=SINE_VPKPK/VERTICAL_DIVS, offset=0)
         osc.configure_channel(ch=1,
                             scale=1, offset=0)
@@ -123,7 +123,7 @@ if __name__ == '__main__':
                               fn_generator_driver=fn_gen,
                               waveform_data=waveform_data,
                               amplitude=1.0,
-                              offset=0.0
+                              offset=1.3
                               ), # 10 kHz
                 ResampleWaveform(fs_in=fn_gen.output_sample_rate, fs_out=osc.input_sample_rate),
                 MeasureSine(fs=osc.input_sample_rate, osc_driver=osc, input_signal_frequency=f, channel=3),
