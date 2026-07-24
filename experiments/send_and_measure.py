@@ -63,7 +63,7 @@ class DisplayWaveform(FunctionalBlock):
         super().__init__(fs)
 
     def transform(self, x):
-        plt.plot(x.data)
+        plt.plot(x.data-expected_data)
         plt.title("Measured Waveform")
         plt.xlabel("Sample Number")
         plt.ylabel("Amplitude (Volts)")
@@ -115,7 +115,7 @@ if __name__ == '__main__':
             N = 16384  # max arbitrary waveform length for Agilent 33250A
             t = np.arange(0, 5e-6, 1e-9)
             waveform_data =np.loadtxt("current_sample.txt")
-
+            expected_data = np.loadtxt("y_in.txt")
             
             main_pipe = Chain(chain=[
                 SendArbWaveform(fs=fn_gen.output_sample_rate,
@@ -123,11 +123,14 @@ if __name__ == '__main__':
                               fn_generator_driver=fn_gen,
                               waveform_data=waveform_data,
                               amplitude=1.0,
-                              offset=1.3
+                              offset=3
                               ), # 10 kHz
                 ResampleWaveform(fs_in=fn_gen.output_sample_rate, fs_out=osc.input_sample_rate),
                 MeasureSine(fs=osc.input_sample_rate, osc_driver=osc, input_signal_frequency=f, channel=3),
                 DisplayWaveform(fs=osc.input_sample_rate)
             ])
             x = Signal(data=None, sampling_rate=fn_gen.output_sample_rate)
-            main_pipe.run(x) 
+
+            main_pipe.run(x)
+
+            
