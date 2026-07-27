@@ -119,6 +119,70 @@ txt_file(y_out, "y_out_must match y_in.txt")
 #error = y_in - y_out
 u_out_y_in_diff = u - y_in
 
+
+
+
+'''
+current txt file generation
+
+midpoints = 500, 1500, 2500, 3500
+if first one is 1e25 then 00 if last one is 4e25 11 -> current for 0011
+'''
+midpoints = np.array([500, 1500, 2500, 3500, 4500])
+
+for j in range(len(midpoints) - 1):
+
+    start = midpoints[j]
+    end = midpoints[j + 1]
+
+    y_start = y_PAM4[start]
+    y_end = y_PAM4[end]
+
+    print(f"Segment {j}:")
+    print(f"  start = {start}, end = {end}")
+    print(f"  y_start = {y_start}")
+    print(f"  y_end   = {y_end}")
+
+    if np.isclose(y_start, 1e25):
+        if np.isclose(y_end, 1e25):
+            txt_file(u[start:end], "i0000.txt")
+        elif np.isclose(y_end, 2e25):
+            txt_file(u[start:end], "i0001.txt")
+        elif np.isclose(y_end, 3e25):
+            txt_file(u[start:end], "i0010.txt")
+        elif np.isclose(y_end, 4e25):
+            txt_file(u[start:end], "i0011.txt")
+
+    elif np.isclose(y_start, 2e25):
+        if np.isclose(y_end, 1e25):
+            txt_file(u[start:end], "i0100.txt")
+        elif np.isclose(y_end, 2e25):
+            txt_file(u[start:end], "i0101.txt")
+        elif np.isclose(y_end, 3e25):
+            txt_file(u[start:end], "i0110.txt")
+        elif np.isclose(y_end, 4e25):
+            txt_file(u[start:end], "i0111.txt")
+
+    elif np.isclose(y_start, 3e25):
+        if np.isclose(y_end, 1e25):
+            txt_file(u[start:end], "i1000.txt")
+        elif np.isclose(y_end, 2e25):
+            txt_file(u[start:end], "i1001.txt")
+        elif np.isclose(y_end, 3e25):
+            txt_file(u[start:end], "i1010.txt")
+        elif np.isclose(y_end, 4e25):
+            txt_file(u[start:end], "i1011.txt")
+
+    elif np.isclose(y_start, 4e25):
+        if np.isclose(y_end, 1e25):
+            txt_file(u[start:end], "i1100.txt")
+        elif np.isclose(y_end, 2e25):
+            txt_file(u[start:end], "i1101.txt")
+        elif np.isclose(y_end, 3e25):
+            txt_file(u[start:end], "i1110.txt")
+        elif np.isclose(y_end, 4e25):
+            txt_file(u[start:end], "i1111.txt")
+
 fig2, (ax6, ax7, ax8, ax9) = plt.subplots(4,1)
 ax6.plot(t,y_in, color = 'red', label = 'y_in (PAM4 after transformation)')
 ax7.plot(t,u, color = 'blue' , label = 'u_out (Input current)')
@@ -134,59 +198,6 @@ ax8.legend()
 ax9.legend()
 plt.show()
 
-
-
-'''
-current txt file generation
-
-midpoints = 500, 1500, 2500, 3500
-if first one is 1e25 then 00 if last one is 4e25 11 -> current for 0011
-'''
-midpoints = np.array([500,1500,2500,3500,4500])
-u_copy = u
-
-j = 0
-k = midpoints[j]
-
-while j < 4:
-    if y_PAM4[k] == 1e25:
-        if y_PAM4[midpoints[j+1]] == 1e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0000.txt")
-        elif y_PAM4[midpoints[j+1]] == 2e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0001.txt")
-        elif y_PAM4[midpoints[j+1]] == 3e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0010.txt")
-        elif y_PAM4[midpoints[j+1]] == 4e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0011.txt")
-    if y_PAM4[k] == 2e25:
-        if y_PAM4[midpoints[j+1]] == 1e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0100.txt")
-        elif y_PAM4[midpoints[j+1]] == 2e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0101.txt")
-        elif y_PAM4[midpoints[j+1]] == 3e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0110.txt")
-        elif y_PAM4[midpoints[j+1]] == 4e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i0111.txt")   
-    if y_PAM4[k] == 3e25:
-        if y_PAM4[midpoints[j+1]] == 1e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1000.txt")
-        elif y_PAM4[midpoints[j+1]] == 2e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1001.txt")
-        elif y_PAM4[midpoints[j+1]] == 3e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1010.txt")
-        elif y_PAM4[midpoints[j+1]] == 4e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1011.txt")
-    if y_PAM4[k] == 4e25:
-        if y_PAM4[midpoints[j+1]] == 1e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1100.txt")
-        elif y_PAM4[midpoints[j+1]] == 2e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1101.txt")
-        elif y_PAM4[midpoints[j+1]] == 3e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1110.txt")
-        elif y_PAM4[midpoints[j+1]] == 4e25:
-            txt_file(u_copy[midpoints[j]:midpoints[j+1]], "i1111.txt")   
-    j = j+1  
-            
 
      
 

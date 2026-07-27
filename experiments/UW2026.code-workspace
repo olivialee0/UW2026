@@ -1,0 +1,21 @@
+{
+	"folders": [
+		{
+			"name": "UW2026",
+			"path": ".."
+		},
+		{
+			"name": "modules",
+			"path": "../../prob_tcn_for_LED/modules"
+		},
+		{
+			"name": "experiments",
+			"path": "../../prob_tcn_for_LED/experiments"
+		},
+		{
+			"name": "data",
+			"path": "../../prob_tcn_for_LED/data"
+		}
+	],
+	"settings": {}
+}

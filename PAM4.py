@@ -147,7 +147,7 @@ def s(x0, x1, x_points, y0, y1):
     calcualste smooth transition values from x0 to x1
     """
 
-    b =7e7
+    b =5.5e7
     x = x_points[x0:x1+1]
     x0_val = x_points[x0]
     x1_val = x_points[x1]
