@@ -111,8 +111,8 @@ if __name__ == '__main__':
 
         FREQS = [2e5] # Hz
 
-        fn_gen = Exp.Agilent_33250A
-        osc = Exp.Tektronix_TDS2000
+        fn_gen = Exp.Agilent_33250A #waveform generator
+        osc = Exp.Tektronix_TDS2000 #oscilloscope
         pwr_supply = Exp.HP_EE3631A
     
         osc.set_record_length(20_000)
@@ -141,8 +141,8 @@ if __name__ == '__main__':
             Exp.log(f"Starting Sine sending at {f}!")
 
             osc.set_horizontal_scale(seconds_per_div=(1/f))
-            N = 16384  # max arbitrary waveform length for Agilent 33250A
-            t = np.arange(0, 5e-6, 1e-9)
+            #N = 16384  # max arbitrary waveform length for Agilent 33250A
+            #t = np.arange(0, 5e-6, 1e-9)
             waveform_data =np.loadtxt("current_sample.txt")
             expected_data = np.loadtxt("y_in.txt")
 
@@ -153,9 +153,15 @@ if __name__ == '__main__':
                               freq=f,
                               fn_generator_driver=fn_gen,
                               waveform_data=waveform_data,
+<<<<<<< HEAD
                               amplitude=18.0,
                               offset=0
                               ), # 10 kHz
+=======
+                              amplitude=1.0,
+                              offset=3
+                              ), # 200 kHz
+>>>>>>> 7bff631 (committing send_and_measure before git pull)
                 ResampleWaveform(fs_in=fn_gen.output_sample_rate, fs_out=osc.input_sample_rate),
                 MeasureSine(fs=osc.input_sample_rate, osc_driver=osc, input_signal_frequency=f, channel=3),
                 DisplayWaveform(fs=osc.input_sample_rate, expected = expected_data)
