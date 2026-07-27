@@ -76,7 +76,7 @@ class DisplayWaveform(FunctionalBlock):
         diff = measured - expected_aligned
         t = np.arange(len(measured)/sample_rate)
 
-        plt.plot(t,diff)
+        plt.plot(t, diff)
         plt.title("Measured - Expected")
         plt.xlabel("t (s)")
         plt.ylabel("Amplitude (V)")
@@ -126,13 +126,13 @@ if __name__ == '__main__':
         SINE_VPKPK = 2
 
         osc.configure_channel(ch=3,
-                            scale=SINE_VPKPK/VERTICAL_DIVS, offset=0)
+                            scale=SINE_VPKPK/VERTICAL_DIVS, offset=3)
         osc.configure_channel(ch=1,
                             scale=1, offset=0)
 
-        dc_offset_A = float(Exp.DC_BIAS)
+        dc_offset_A = float(Exp.config.DC_BIAS)
         assert dc_offset_A < 0.4, f"DC offset {dc_offset_A} A exceeds safe range for the LED driver"
-        pwr_supply.set_25V(voltage=4, current=dc_offset_A)  # current-limited; never reaches 4 V
+        pwr_supply.set_25V(voltage=0, current=dc_offset_A)  # current-limited; never reaches 4 V
         pwr_supply.enable_output()
         Exp.log(f"DC offset set to {dc_offset_A :.3f} A")
 
@@ -145,6 +145,8 @@ if __name__ == '__main__':
             t = np.arange(0, 5e-6, 1e-9)
             waveform_data =np.loadtxt("current_sample.txt")
             expected_data = np.loadtxt("y_in.txt")
+
+            assert (waveform_data > 0).all(), "Waveform data must be non-negative for LED driver"
             
             main_pipe = Chain(chain=[
                 SendArbWaveform(fs=fn_gen.output_sample_rate,
