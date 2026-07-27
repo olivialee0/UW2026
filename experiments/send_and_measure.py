@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import time
 from hex_to_float import conversion
+from scipy.signal import resample, correlate, correlation_lags
 
 
 # set the cwd to be parent folder and not workspace root
@@ -59,16 +60,37 @@ class MeasureSine(ActionBlock):
         x.sampling_rate = self.driver.input_sample_rate
 
 class DisplayWaveform(FunctionalBlock):
-    def __init__(self, fs):
+    def __init__(self, fs, expected):
         super().__init__(fs)
+        self.expected = expected
+
+
+    def diff(self, measured, sample_rate):
+        n_periods = 10
+        expected_resampled = resample(np.tile(self.expected, n_periods), len(measured))
+        corr = correlate(measured, expected_resampled, mode='full')
+        lag = correlation_lags(len(measured), len(expected_resampled), mode="full")
+        estimated_delay= lag[np.argmax(corr)]
+        expected_aligned = np.roll(expected_resampled, int(estimated_delay))
+
+        diff = measured - expected_aligned
+        t = np.arange(len(measured)/sample_rate)
+
+        plt.plot(t,diff)
+        plt.title("Measured - Expected")
+        plt.xlabel("t (s)")
+        plt.ylabel("Amplitude (V)")
+        plt.grid()
+
 
     def transform(self, x):
-        plt.plot(x.data-expected_data)
+        plt.plot(x.data)
         plt.title("Measured Waveform")
         plt.xlabel("Sample Number")
         plt.ylabel("Amplitude (Volts)")
         plt.grid()
         plt.show()
+        self.diff(x.data,x.sampling_rate)
         return x
 
 class ResampleWaveform(ResamplingBlock):
@@ -96,13 +118,13 @@ if __name__ == '__main__':
         osc.set_trigger(ch=1, voltage_level=1)
 
     
-        osc.set_probe_gain(ch=2, gain=1)
+        osc.set_probe_gain(ch=3, gain=1)
         osc.set_probe_gain(ch=1, gain=1)
 
         VERTICAL_DIVS = osc.vertical_divisions
         SINE_VPKPK = 2
 
-        osc.configure_channel(ch=2,
+        osc.configure_channel(ch=3,
                             scale=SINE_VPKPK/VERTICAL_DIVS, offset=0)
         osc.configure_channel(ch=1,
                             scale=1, offset=0)
@@ -127,7 +149,7 @@ if __name__ == '__main__':
                               ), # 10 kHz
                 ResampleWaveform(fs_in=fn_gen.output_sample_rate, fs_out=osc.input_sample_rate),
                 MeasureSine(fs=osc.input_sample_rate, osc_driver=osc, input_signal_frequency=f, channel=3),
-                DisplayWaveform(fs=osc.input_sample_rate)
+                DisplayWaveform(fs=osc.input_sample_rate, expected = expected_data)
             ])
             x = Signal(data=None, sampling_rate=fn_gen.output_sample_rate)
 
