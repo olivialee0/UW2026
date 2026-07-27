@@ -123,16 +123,16 @@ if __name__ == '__main__':
         osc.set_probe_gain(ch=1, gain=1)
 
         VERTICAL_DIVS = osc.vertical_divisions
-        SINE_VPKPK = 2
+        SINE_VPKPK = 18
 
         osc.configure_channel(ch=3,
-                            scale=SINE_VPKPK/VERTICAL_DIVS, offset=3)
+                            scale=SINE_VPKPK/VERTICAL_DIVS, offset=0)
         osc.configure_channel(ch=1,
                             scale=1, offset=0)
 
         dc_offset_A = float(Exp.config.DC_BIAS)
         assert dc_offset_A < 0.4, f"DC offset {dc_offset_A} A exceeds safe range for the LED driver"
-        pwr_supply.set_25V(voltage=0, current=dc_offset_A)  # current-limited; never reaches 4 V
+        pwr_supply.set_25V(voltage=4, current=dc_offset_A)  # current-limited; never reaches 4 V
         pwr_supply.enable_output()
         Exp.log(f"DC offset set to {dc_offset_A :.3f} A")
 
@@ -153,8 +153,8 @@ if __name__ == '__main__':
                               freq=f,
                               fn_generator_driver=fn_gen,
                               waveform_data=waveform_data,
-                              amplitude=1.0,
-                              offset=3
+                              amplitude=18.0,
+                              offset=0
                               ), # 10 kHz
                 ResampleWaveform(fs_in=fn_gen.output_sample_rate, fs_out=osc.input_sample_rate),
                 MeasureSine(fs=osc.input_sample_rate, osc_driver=osc, input_signal_frequency=f, channel=3),
