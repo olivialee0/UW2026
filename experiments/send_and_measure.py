@@ -113,6 +113,7 @@ if __name__ == '__main__':
 
         fn_gen = Exp.Agilent_33250A
         osc = Exp.Tektronix_TDS2000
+        pwr_supply = Exp.HP_EE3631A
     
         osc.set_record_length(20_000)
         osc.set_trigger(ch=1, voltage_level=1)
@@ -128,6 +129,12 @@ if __name__ == '__main__':
                             scale=SINE_VPKPK/VERTICAL_DIVS, offset=0)
         osc.configure_channel(ch=1,
                             scale=1, offset=0)
+
+        dc_offset_A = float(Exp.DC_BIAS)
+        assert dc_offset_A < 0.4, f"DC offset {dc_offset_A} A exceeds safe range for the LED driver"
+        pwr_supply.set_25V(voltage=4, current=dc_offset_A)  # current-limited; never reaches 4 V
+        pwr_supply.enable_output()
+        Exp.log(f"DC offset set to {dc_offset_A :.3f} A")
 
         for f in FREQS:
 
